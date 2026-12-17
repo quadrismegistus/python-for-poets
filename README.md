@@ -423,10 +423,16 @@ fig.save("immigration.png", dpi=300)
 | loader | what | size | columns |
 |---|---|---|---|
 | `p4p.load_sotu()` | U.S. State of the Union addresses, 1790–2018 | 228 speeches | id, author, title, year, president, party, txt |
-| `p4p.load_novel450()` | txtLAB [Novel450](https://txtlab.org/novel450/): novels in English, French and German, 1771–1930 | 450 novels | id, id_orig, author, title, year, language, date, gender, person, length, txt |
+| `p4p.load_novel450()` | txtLAB [Novel450](https://txtlab.org/novel450/): novels in English, French and German, 1771–1932 | 450 novels, 40 of them without text (see below) | id, id_orig, author, title, year, language, date, gender, person, length, txt |
 | `p4p.load_hansard()` | House of Commons speeches, 1979–2021 (a sample) | ~96,000 speeches, ~18M words | see below |
 | `p4p.load_gutenberg(ids)` | any book on [Project Gutenberg](https://www.gutenberg.org/) | ~78,000 books | id, title, author, authors, language, issued, subjects, bookshelves, locc, txt |
 | `p4p.load_word_vectors(name)` | word2vec models trained on all Commons speeches | 28,000–46,000 words each | (a `WordVectors` object) |
+
+### Novel450
+
+Caution: our copy has no text for 40 of the novels (31 German, 9 French, all with accented letters in their names). Their `txt` is empty, so leave them out before counting: `df[df["txt"] != ""]`.
+
+Source: Andrew Piper, ["txtlab Multilingual Novels"](https://doi.org/10.6084/m9.figshare.2062002.v3) (figshare, 2016, CC-BY 4.0).
 
 ### Hansard
 
@@ -479,7 +485,7 @@ Load the U.S. State of the Union corpus (1790–2018), with each speaker's party
 
 #### `load_novel450(folder="p4p_data/novel450")`
 
-Load the txtLAB Novel450 corpus: 450 novels in English, French and German (1771–1930). Returns a DataFrame with columns id, id_orig, author, title, year, language, date, gender, person, length, txt.
+Load the txtLAB Novel450 corpus: 450 novels in English, French and German (1771–1932). 40 of them have no text (see [The corpora](#the-corpora)). Returns a DataFrame with columns id, id_orig, author, title, year, language, date, gender, person, length, txt.
 
 #### `load_hansard(folder="p4p_data/hansard")`
 

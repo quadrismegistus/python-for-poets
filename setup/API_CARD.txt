@@ -31,6 +31,6 @@ counts = p4p.count_words(df.loc[100, "txt"], stopwords="english")
 print(counts.most_common(10))
 
 Filter with pandas first: df[df["year"] > 1950]
-president is a full name: df[df["president"] == "Ronald Reagan"]; for all: df["president"].unique()
+president is a full name. Match the surname: df[df["president"].str.contains("Reagan")] ("Roosevelt" finds two)
 Other functions (ask the student for README.md before using): load_hansard, load_novel450, search_gutenberg, load_gutenberg, split_texts, tokenize, get_stopwords, count_words_by_group, count_word_over_time, distinctive_words, crosstab_stats, topic_model, load_word_vectors, compare_similar
 Plots are plotnine: save with fig.save("name.png"), not plt.show().

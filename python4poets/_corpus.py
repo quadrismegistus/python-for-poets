@@ -78,6 +78,18 @@ def download(url, folder=DATA_FOLDER, filename=None):
     return path
 
 
+def _download_zip(url, folder, filename, holds):
+    # Download a zip, unless what it `holds` (a file, or a folder of .txt files)
+    # is already in `folder` without it: corpora can be handed out unzipped, for
+    # use with no internet. If the zip is there too, download() won't fetch it
+    # again, but will finish any unzipping that was interrupted.
+    unzipped = os.path.join(folder, holds)
+    if not os.path.exists(os.path.join(folder, filename)):
+        if os.path.isfile(unzipped) or (os.path.isdir(unzipped) and _list_txt_files(unzipped)):
+            return
+    download(url, folder, filename)
+
+
 def _looks_complete(path, filename=None):
     # Is this the kind of file its name says? Sharing sites answer a broken
     # link with a web page, which would otherwise be saved under the file's name.
@@ -156,8 +168,8 @@ def load_sotu(folder=os.path.join(DATA_FOLDER, "sotu")):
         >>> df = p4p.load_sotu()
         >>> df["party"].value_counts()
     """
-    download(SOTU_METADATA_URL, folder, "sotu_metadata.zip")
-    download(SOTU_TXT_URL, folder, "sotu_txt.zip")
+    _download_zip(SOTU_METADATA_URL, folder, "sotu_metadata.zip", holds="metadata.csv")
+    _download_zip(SOTU_TXT_URL, folder, "sotu_txt.zip", holds="txt")
     download(SOTU_PARTIES_URL, folder, "parties.csv")
 
     df = load_corpus(os.path.join(folder, "metadata.csv"), os.path.join(folder, "txt"))
@@ -192,18 +204,23 @@ def load_sotu(folder=os.path.join(DATA_FOLDER, "sotu")):
 
 def load_novel450(folder=os.path.join(DATA_FOLDER, "novel450")):
     """
-    Load the txtLAB Novel450 corpus: 450 novels in English, French and German (1771–1930).
+    Load the txtLAB Novel450 corpus: 450 novels in English, French and German (1771–1932).
 
     Columns: id, id_orig, author, title, year, language, date, gender, person,
     length, txt. Downloads the corpus the first time; later calls reuse the files.
-    See https://txtlab.org/novel450/
+
+    Caution: our copy has no text for 40 of the novels (31 German, 9 French, all
+    with accented letters in their names); their `txt` is empty.
+
+    Source: Andrew Piper, "txtlab Multilingual Novels" (figshare, 2016, CC-BY 4.0,
+    https://doi.org/10.6084/m9.figshare.2062002.v3). See https://txtlab.org/novel450/
 
     Example:
         >>> df = p4p.load_novel450()
         >>> df["language"].value_counts()
     """
-    download(NOVEL450_METADATA_URL, folder, "txtlab_metadata.zip")
-    download(NOVEL450_TXT_URL, folder, "txtlab_txt.zip")
+    _download_zip(NOVEL450_METADATA_URL, folder, "txtlab_metadata.zip", holds="metadata.csv")
+    _download_zip(NOVEL450_TXT_URL, folder, "txtlab_txt.zip", holds="txt")
     df = load_corpus(os.path.join(folder, "metadata.csv"), os.path.join(folder, "txt"))
     return df.sort_values("year").reset_index(drop=True)
 

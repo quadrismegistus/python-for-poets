@@ -3,6 +3,7 @@
 import glob
 import os
 import re
+import warnings
 from functools import lru_cache
 from importlib.resources import files
 
@@ -17,6 +18,17 @@ WORD_OR_NUMBER_PATTERN = re.compile(r"\w+(?:'\w+)*")
 def _normalize_apostrophes(text):
     # Curly apostrophes (’) become straight ones ('), so "don’t" == "don't".
     return text.replace("’", "'").replace("‘", "'")
+
+
+def warn_if_no_texts(df):
+    # An empty table usually means a filter matched nothing (a misspelt name,
+    # say). Without a warning, the empty result looks like a finding.
+    if len(df) == 0:
+        warnings.warn(
+            "There are no texts to search: the table has no rows. If you filtered it, check the "
+            'spelling of the value against the column, e.g. df["president"].unique()',
+            stacklevel=3,
+        )
 
 
 def tokenize(text, lower=True, numbers=False, stopwords=None):

@@ -2,7 +2,7 @@
 
 import pandas as pd
 
-from ._text import WORD_PATTERN, _normalize_apostrophes
+from ._text import WORD_PATTERN, _normalize_apostrophes, warn_if_no_texts
 
 
 def kwic(texts, word, window=8, text_col="txt"):
@@ -26,6 +26,7 @@ def kwic(texts, word, window=8, text_col="txt"):
     if isinstance(texts, str):
         return pd.DataFrame(_kwic_text(texts, word, window), columns=["left", "keyword", "right"])
 
+    warn_if_no_texts(texts)
     metadata = texts.drop(columns=[text_col])
     rows = []
     for (_, meta), text in zip(metadata.iterrows(), texts[text_col]):

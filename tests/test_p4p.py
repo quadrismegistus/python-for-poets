@@ -259,6 +259,41 @@ def test_load_hansard_reads_downloaded_file(tmp_path):
     assert df["txt"].tolist() == ["Order, order."]
 
 
+@pytest.mark.parametrize("loader", ["load_sotu", "load_novel450"])
+def test_corpora_handed_out_unzipped_need_no_internet(tmp_path, monkeypatch, loader):
+    monkeypatch.setattr("python4poets._corpus.urlopen", lambda *a, **k: pytest.fail("tried to download"))
+    (tmp_path / "txt").mkdir()
+    (tmp_path / "txt" / "Lincoln_1861.txt").write_text("Fellow citizens.")
+    (tmp_path / "metadata.csv").write_text("id,author,title,year\nLincoln_1861,Lincoln,Address,1861\n")
+    (tmp_path / "parties.csv").write_text("Year,President,Party\n1861,Abraham Lincoln,Republican\n")
+    assert getattr(p4p, loader)(folder=tmp_path)["txt"].tolist() == ["Fellow citizens."]
+
+
+def test_corpus_with_no_unzipped_texts_is_downloaded(tmp_path, monkeypatch):
+    class Asked(Exception):
+        pass
+
+    def refuse(*args, **kwargs):
+        raise Asked
+
+    monkeypatch.setattr("python4poets._corpus.urlopen", refuse)
+    (tmp_path / "metadata.csv").write_text("id,author,title,year\n")
+    (tmp_path / "txt").mkdir()  # empty: the texts still have to be fetched
+    with pytest.raises(Asked):
+        p4p.load_sotu(folder=tmp_path)
+
+
+def test_empty_table_gives_a_warning(corpus):
+    nobody = corpus[corpus["party"] == "Whig"]
+    for search in (
+        lambda: p4p.kwic(nobody, "taxes"),
+        lambda: p4p.count_word_over_time(nobody, "taxes"),
+        lambda: p4p.count_words_by_group(nobody, "party"),
+    ):
+        with pytest.warns(UserWarning, match="no texts"):
+            search()
+
+
 # --- topics ----------------------------------------------------------------
 
 

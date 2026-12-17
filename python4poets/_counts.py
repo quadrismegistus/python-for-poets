@@ -6,7 +6,7 @@ from functools import lru_cache
 import pandas as pd
 from tqdm.auto import tqdm
 
-from ._text import get_stopwords, tokenize
+from ._text import get_stopwords, tokenize, warn_if_no_texts
 
 
 def count_words(text, lower=True, numbers=False, stopwords=None):
@@ -59,6 +59,7 @@ def count_words_by_group(df, group_col, text_col="txt", **tokenize_kw):
         >>> counts = p4p.count_words_by_group(df, "party")
         >>> counts["Democrat"].most_common(10)
     """
+    warn_if_no_texts(df)
     groups = {}
     for group, text in tqdm(zip(df[group_col], df[text_col]), total=len(df)):
         if pd.isna(group):
@@ -93,6 +94,7 @@ def count_word_over_time(df, word, time_col="year", text_col="txt", **tokenize_k
         >>> p4p.count_word_over_time(df, "immigration")
         >>> p4p.count_word_over_time(df, ["war", "peace"])
     """
+    warn_if_no_texts(df)
     words = [word] if isinstance(word, str) else list(word)
     if tokenize_kw.get("lower", True):
         words = [w.lower() for w in words]
