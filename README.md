@@ -721,4 +721,4 @@ The course notebooks are in [`notebooks/`](notebooks/). Click a workbook to open
 
 Large data files are hosted on Dropbox; their links are constants at the top of `python4poets/_corpus.py` and `python4poets/_vectors.py`. If you replace a file, upload the new version and update the link.
 
-Licence: GPL-3.0 (see [LICENSE](LICENSE)). The corpora have their own licences and credits, given above.
+Licence: the package's own code may be used under either the MIT licence ([LICENSE-MIT](LICENSE-MIT)) or the GPL, version 3 or later ([LICENSE](LICENSE)), as you choose. Two things bundled with it keep their own terms: the stopword lists in `python4poets/stopwords/`, from NLTK's stopwords corpus (see the README there), and Washington's speech of January 1790 in `python4poets/texts/`, from Project Gutenberg. The corpora have their own licences and credits, given above.
