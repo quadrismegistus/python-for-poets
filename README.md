@@ -216,7 +216,7 @@ p4p.tokenize("The cat sat on the mat", stopwords="english")   # ['cat', 'sat', '
 **...find the most common words in a text?**
 
 ```python
-text = df.loc[0, "txt"]
+text = df.loc[100, "txt"]      # the text in row 100
 p4p.count_words(text, stopwords="english").most_common(20)
 ```
 

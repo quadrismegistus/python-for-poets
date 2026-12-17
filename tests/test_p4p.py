@@ -521,3 +521,51 @@ def test_load_gutenberg_uses_downloaded_books(tiny_catalog):
     (tiny_catalog / "2.txt").write_text("The Blazing-World.\n", encoding="utf-8")
     df = p4p.load_gutenberg(2, folder=tiny_catalog)
     assert df[["id", "author", "txt"]].values.tolist() == [[2, "Newcastle, Margaret Cavendish, Duchess of", "The Blazing-World.\n"]]
+
+
+# --- the quick card for small AI models (setup/API_CARD.txt) ----------------
+
+
+def _api_card():
+    from pathlib import Path
+
+    return (Path(__file__).parent.parent / "setup" / "API_CARD.txt").read_text(encoding="utf-8")
+
+
+def test_api_card_matches_the_package():
+    import ast
+    import inspect
+    import re
+
+    card = _api_card()
+    assert len(card) < 2000  # it shares a small model's context with the student's files
+
+    others = re.search(r"^Other functions \(.*?\): (.*)$", card, re.MULTILINE).group(1).split(", ")
+    names = set(re.findall(r"p4p\.(\w+)", card)) | set(others)
+    assert names <= set(p4p.__all__)
+
+    # Signatures may leave options out, but those they give must be right.
+    signatures = re.findall(r"^# [A-Z].*?: (\w+\(.*\))$", card, re.MULTILINE)
+    assert len(signatures) == 5
+    for text in signatures:
+        call = ast.parse(text, mode="eval").body
+        real = inspect.signature(getattr(p4p, call.func.id)).parameters
+        required = [name for name, param in real.items()
+                    if param.default is param.empty and param.kind is not param.VAR_KEYWORD]
+        assert [arg.id for arg in call.args] == required
+        for option in call.keywords:
+            assert real[option.arg].default == ast.literal_eval(option.value)
+
+
+def test_api_card_examples_run(tmp_path, monkeypatch):
+    speeches = pd.DataFrame([
+        {"id": f"s{i}", "author": "A", "title": "T", "year": 1900 + i, "president": "A A",
+         "party": ["Democrat", "Republican"][i % 2],
+         "txt": ["Liberty and health for families.", "Liberty, war and taxes."][i % 2]}
+        for i in range(120)
+    ])
+    monkeypatch.setattr(p4p, "load_sotu", lambda: speeches)
+    monkeypatch.chdir(tmp_path)
+    card = _api_card()
+    exec(card[card.index("import python4poets"):card.index("Filter with pandas")], {})
+    assert (tmp_path / "distinctive.png").exists() and (tmp_path / "war.png").exists()
