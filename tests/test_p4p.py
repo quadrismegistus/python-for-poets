@@ -275,6 +275,19 @@ def test_load_corpus_drops_byte_order_mark(tmp_path):
     assert p4p.load_corpus(tmp_path / "metadata.csv", tmp_path)["txt"].tolist() == ["Candide"]
 
 
+def test_load_sotu_fills_in_washington_1790(tmp_path):
+    (tmp_path / "txt").mkdir()
+    (tmp_path / "txt" / "Washington_1790.txt").write_text("")
+    (tmp_path / "txt" / "Washington_1791.txt").write_text("Fellow-Citizens")
+    (tmp_path / "metadata.csv").write_text(
+        "id,author,title,year\nWashington_1790,Washington,Address,1790\nWashington_1791,Washington,Address,1791\n"
+    )
+    (tmp_path / "parties.csv").write_text("Year,President,Party\n1789,George Washington,None\n")
+    first, second = p4p.load_sotu(folder=tmp_path)["txt"]
+    assert "State of the Union" not in first and "congratulating you on the present favorable prospects" in " ".join(first.split())
+    assert second == "Fellow-Citizens"
+
+
 def test_corpus_with_no_unzipped_texts_is_downloaded(tmp_path, monkeypatch):
     class Asked(Exception):
         pass

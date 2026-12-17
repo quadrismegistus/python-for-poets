@@ -5,22 +5,19 @@ Build the two zips that students download: a ready project folder, and the novel
 
 writes, in data/raw/course/:
 
-    python-for-poets.zip          the scripts in course/, the API card, and Hansard
+    python-for-poets.zip          the scripts in course/, the API card, Hansard, and the
+                                  State of the Union speeches
     python-for-poets-novels.zip   the txtLAB novels, as a folder to put in p4p_data
-
-The State of the Union speeches are left out until we know where our copy came
-from. To add them, with their script, put the source in SOTU_CREDIT below and run
-it again with --with-sotu.
 
 Needs data/raw/novel450/ (made by scripts/prepare_novel450.py). Nothing is
 uploaded.
 """
 
-import argparse
 import os
 import zipfile
 
 import python4poets as p4p
+from python4poets._corpus import washington_1790
 
 OUT = os.path.join("data", "raw", "course")
 CACHE = os.path.join(OUT, "downloads")
@@ -40,8 +37,10 @@ METADATA_CREDIT = f"""Spreadsheet of 450 novels (p4p_data/novels_metadata.csv): 
 {NOVELS_CREDIT}
 - What we changed: nothing in the spreadsheet except its file name."""
 
-# Where did our copy of the speeches come from? Fill this in before using --with-sotu.
-SOTU_CREDIT = ""
+SOTU_CREDIT = """State of the Union speeches (p4p_data/sotu): 228 speeches by US presidents, 1790-2018.
+- 207 are from Project Gutenberg's volumes for each president (ebooks 5010 to 5049), https://www.gutenberg.org/ebooks/5010
+- The other 21 are official speeches, transcriber not recorded: Hoover 1932, Bush 1989, Clinton 1993, and all from 2001 on.
+- Washington gave two addresses in 1790. This has the first, of 8 January. There is no speech for 1933."""
 
 NOVELS_README = f"""450 NOVELS IN ENGLISH, FRENCH AND GERMAN, 1771-1932
 
@@ -84,31 +83,24 @@ def text_file(text):
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--with-sotu", action="store_true", help="add the State of the Union speeches")
-    with_sotu = parser.parse_args().with_sotu
-    if with_sotu and not SOTU_CREDIT:
-        raise SystemExit("First say where the State of the Union speeches came from, in SOTU_CREDIT.")
     os.makedirs(CACHE, exist_ok=True)
 
     # --- the course folder ---
     scripts = sorted(f for f in os.listdir("course") if f.endswith(".py"))
-    if not with_sotu:
-        scripts.remove("3_distinctive_words.py")
     files = {f"{TOP}/{name}": os.path.join("course", name) for name in scripts}
     files[f"{TOP}/API_CARD.txt"] = os.path.join("course", "API_CARD.txt")
 
     p4p.load_hansard(folder=os.path.join(CACHE, "hansard"))  # downloads it the first time
     files[f"{TOP}/p4p_data/hansard/hansard_sample.parquet"] = os.path.join(CACHE, "hansard", "hansard_sample.parquet")
     files[f"{TOP}/p4p_data/novels_metadata.csv"] = os.path.join(NOVELS, "metadata.csv")
-    credits = [HANSARD_CREDIT, METADATA_CREDIT]
 
-    if with_sotu:
-        folder = os.path.join(CACHE, "sotu")
-        p4p.load_sotu(folder=folder)
-        for name in ["metadata.csv", "parties.csv"] + [f"txt/{t}" for t in os.listdir(os.path.join(folder, "txt"))]:
-            files[f"{TOP}/p4p_data/sotu/{name}"] = os.path.join(folder, name)
-        credits.append(SOTU_CREDIT)
+    folder = os.path.join(CACHE, "sotu")
+    p4p.load_sotu(folder=folder)
+    texts = [f"txt/{t}" for t in os.listdir(os.path.join(folder, "txt")) if t.endswith(".txt")]
+    for name in ["metadata.csv", "parties.csv"] + texts:
+        files[f"{TOP}/p4p_data/sotu/{name}"] = os.path.join(folder, name)
+    files[f"{TOP}/p4p_data/sotu/txt/Washington_1790.txt"] = washington_1790().encode("utf-8")  # empty in the download
+    credits = [HANSARD_CREDIT, SOTU_CREDIT, METADATA_CREDIT]
 
     with open(os.path.join("course", "README.txt"), encoding="utf-8") as f:
         readme = f.read()

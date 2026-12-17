@@ -6,6 +6,7 @@ import unicodedata
 import urllib.parse
 import warnings
 import zipfile
+from importlib.resources import files
 
 import pandas as pd
 
@@ -164,6 +165,11 @@ def load_sotu(folder=os.path.join(DATA_FOLDER, "sotu")):
     Columns: id, author, title, year, president, party, txt.
     Downloads the corpus the first time; later calls reuse the files.
 
+    Source: Project Gutenberg's volumes for each president (ebooks 5010-5049),
+    for 207 of the 228 speeches. The other 21 (Hoover 1932, Bush 1989, Clinton
+    1993, and all from 2001 on) are official speeches, transcriber not recorded.
+    Washington gave two addresses in 1790; this has the first, of 8 January.
+
     Example:
         >>> df = p4p.load_sotu()
         >>> df["party"].value_counts()
@@ -173,6 +179,9 @@ def load_sotu(folder=os.path.join(DATA_FOLDER, "sotu")):
     download(SOTU_PARTIES_URL, folder, "parties.csv")
 
     df = load_corpus(os.path.join(folder, "metadata.csv"), os.path.join(folder, "txt"))
+    # Washington's speech is an empty file in the zip, so it comes with the package.
+    empty = (df["id"] == "Washington_1790") & (df["txt"].str.strip() == "")
+    df.loc[empty, "txt"] = washington_1790()
     parties = pd.read_csv(os.path.join(folder, "parties.csv"), keep_default_na=False)
     parties.columns = ["year", "president", "party"]
 
@@ -200,6 +209,11 @@ def load_sotu(folder=os.path.join(DATA_FOLDER, "sotu")):
     df.insert(df.columns.get_loc("president") + 1, "party", party_names)
 
     return df.sort_values("year").reset_index(drop=True)
+
+
+def washington_1790():
+    # From https://www.gutenberg.org/ebooks/5010
+    return files("python4poets").joinpath("texts", "Washington_1790.txt").read_text(encoding="utf-8")
 
 
 def load_novel450(folder=os.path.join(DATA_FOLDER, "novel450")):

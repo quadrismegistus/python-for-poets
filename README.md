@@ -428,6 +428,10 @@ fig.save("immigration.png", dpi=300)
 | `p4p.load_gutenberg(ids)` | any book on [Project Gutenberg](https://www.gutenberg.org/) | ~78,000 books | id, title, author, authors, language, issued, subjects, bookshelves, locc, txt |
 | `p4p.load_word_vectors(name)` | word2vec models trained on all Commons speeches | 28,000–46,000 words each | (a `WordVectors` object) |
 
+### State of the Union
+
+Source: [Project Gutenberg's](https://www.gutenberg.org/ebooks/5010) volumes for each president (ebooks 5010–5049), for 207 of the 228 speeches. The other 21 (Hoover 1932, Bush 1989, Clinton 1993, and all from 2001 on) are official speeches, transcriber not recorded. Washington gave two addresses in 1790; the corpus has the first, of 8 January. There is no speech for 1933.
+
 ### Novel450
 
 Caution: our copy has no text for 40 of the novels (31 German, 9 French, all with accented letters in their names). Their `txt` is empty, so leave them out before counting: `df[df["txt"] != ""]`.
@@ -711,6 +715,7 @@ The course notebooks are in [`notebooks/`](notebooks/). Click a workbook to open
 | `course/`, `scripts/make_course_zips.py` | short scripts that follow the workbooks, and the script that packs them with their data into the zips students download |
 | `scripts/train_word2vec.py` | trains the word2vec models on the full corpus (needs `gensim`, Python ≤ 3.13) |
 | `setup/AGENTS.md` | the rules file the AI-assistant setup prompt downloads into students' folders |
+| `python4poets/texts/` | Washington's speech of January 1790, which is an empty file in the State of the Union zip |
 | `python4poets/stopwords/` | NLTK's stopword lists (see its README.txt for sources), bundled so nothing is downloaded |
 | `tests/` | tests: `pip install -e . pytest`, then `pytest` |
 

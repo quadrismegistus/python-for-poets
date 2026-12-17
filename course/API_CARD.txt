@@ -5,6 +5,7 @@ import python4poets as p4p
 
 # LOAD House of Commons speeches, 1979-2021. Columns: date, year, decade, speaker, gender, party_main, side, frontbench, major_heading, word_count, id, txt
 df = p4p.load_hansard()
+# Or US State of the Union speeches, 1790-2018: p4p.load_sotu(). Columns: year, president, party, txt
 # Your own: a CSV with an "id" column, and a folder of {id}.txt files:
 # df = p4p.load_corpus("metadata.csv", "txt")
 
@@ -32,5 +33,5 @@ print(counts.most_common(10))
 Filter with pandas first: df[df["year"] > 1990]
 party_main: Conservative, Labour, Liberal Democrat, SNP, Other. side: government, opposition. gender: female, male
 speaker is a full name. Match the surname: df[df["speaker"].str.contains("Thatcher")]
-No internet here: load_sotu, load_gutenberg and load_word_vectors won't work.
+No internet here: load_gutenberg and load_word_vectors won't work.
 Plots are plotnine: save with fig.save("name.png"), not plt.show().
