@@ -1,0 +1,36 @@
+python4poets: quick card. Use only the p4p functions listed here; don't invent others.
+A corpus is a pandas DataFrame, one text per row, with the text in column "txt".
+
+import python4poets as p4p
+
+# LOAD House of Commons speeches, 1979-2021. Columns: date, year, decade, speaker, gender, party_main, side, frontbench, major_heading, word_count, id, txt
+df = p4p.load_hansard()
+# Your own: a CSV with an "id" column, and a folder of {id}.txt files:
+# df = p4p.load_corpus("metadata.csv", "txt")
+
+# COMPARE two groups: distinctive_words_by_group(df, group_col, a, b, min_count=5, min_texts=1)
+result = p4p.distinctive_words_by_group(df, "party_main", "Conservative", "Labour", min_texts=20)
+print(result[["word", "log_ratio", "g2"]].head(20))  # typical of a
+print(result[["word", "log_ratio", "g2"]].tail(20))  # typical of b (last row = strongest)
+
+# PLOT that result: plot_distinctive_words(result, n=15)
+fig = p4p.plot_distinctive_words(result)
+fig.save("distinctive.png")
+
+# READ a word in context: kwic(texts, word, window=8)
+hits = p4p.kwic(df, "liberty")
+print(hits[["speaker", "year", "left", "keyword", "right"]].head(10).to_string())
+
+# OVER TIME: plot_word_over_time(df, word, time_col="year", color=None)
+fig = p4p.plot_word_over_time(df, "war", color="party_main")
+fig.save("war.png")
+
+# COUNT one text: count_words(text, stopwords=None)
+counts = p4p.count_words(df.loc[100, "txt"], stopwords="english")
+print(counts.most_common(10))
+
+Filter with pandas first: df[df["year"] > 1990]
+party_main: Conservative, Labour, Liberal Democrat, SNP, Other. side: government, opposition. gender: female, male
+speaker is a full name. Match the surname: df[df["speaker"].str.contains("Thatcher")]
+No internet here: load_sotu, load_gutenberg and load_word_vectors won't work.
+Plots are plotnine: save with fig.save("name.png"), not plt.show().

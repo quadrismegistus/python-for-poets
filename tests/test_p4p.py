@@ -573,25 +573,28 @@ def test_load_gutenberg_uses_downloaded_books(tiny_catalog):
     assert df[["id", "author", "txt"]].values.tolist() == [[2, "Newcastle, Margaret Cavendish, Duchess of", "The Blazing-World.\n"]]
 
 
-# --- the quick card for small AI models (setup/API_CARD.txt) ----------------
+# --- the quick cards for small AI models, and the course scripts -------------
 
 
-def _api_card():
+def _read(path):
     from pathlib import Path
 
-    return (Path(__file__).parent.parent / "setup" / "API_CARD.txt").read_text(encoding="utf-8")
+    return (Path(__file__).parent.parent / path).read_text(encoding="utf-8")
 
 
-def test_api_card_matches_the_package():
+# course/ has its own card: that folder comes with Hansard, for use with no internet.
+@pytest.mark.parametrize("path", ["setup/API_CARD.txt", "course/API_CARD.txt"])
+def test_api_card_matches_the_package(path):
     import ast
     import inspect
     import re
 
-    card = _api_card()
+    card = _read(path)
     assert len(card) < 2000  # it shares a small model's context with the student's files
 
-    others = re.search(r"^Other functions \(.*?\): (.*)$", card, re.MULTILINE).group(1).split(", ")
-    names = set(re.findall(r"p4p\.(\w+)", card)) | set(others)
+    others = re.search(r"^Other functions \(.*?\): (.*)$", card, re.MULTILINE)
+    names = set(re.findall(r"p4p\.(\w+)", card)) | set(re.findall(r"load_\w+", card))
+    names |= set(others.group(1).split(", ")) if others else set()
     assert names <= set(p4p.__all__)
 
     # Signatures may leave options out, but those they give must be right.
@@ -607,15 +610,30 @@ def test_api_card_matches_the_package():
             assert real[option.arg].default == ast.literal_eval(option.value)
 
 
-def test_api_card_examples_run(tmp_path, monkeypatch):
+@pytest.mark.parametrize("path", ["setup/API_CARD.txt", "course/API_CARD.txt"])
+def test_api_card_examples_run(tmp_path, monkeypatch, path):
     speeches = pd.DataFrame([
         {"id": f"s{i}", "author": "A", "title": "T", "year": 1900 + i, "president": "A A",
          "party": ["Democrat", "Republican"][i % 2],
+         "speaker": "A A", "party_main": ["Conservative", "Labour"][i % 2],
          "txt": ["Liberty and health for families.", "Liberty, war and taxes."][i % 2]}
         for i in range(120)
     ])
     monkeypatch.setattr(p4p, "load_sotu", lambda: speeches)
+    monkeypatch.setattr(p4p, "load_hansard", lambda: speeches)
     monkeypatch.chdir(tmp_path)
-    card = _api_card()
+    card = _read(path)
     exec(card[card.index("import python4poets"):card.index("Filter with pandas")], {})
     assert (tmp_path / "distinctive.png").exists() and (tmp_path / "war.png").exists()
+
+
+def test_course_scripts_use_real_functions():
+    import re
+    from pathlib import Path
+
+    scripts = sorted((Path(__file__).parent.parent / "course").glob("*.py"))
+    assert scripts
+    for script in scripts:
+        code = script.read_text(encoding="utf-8")
+        compile(code, script.name, "exec")
+        assert set(re.findall(r"p4p\.(\w+)\(", code)) <= set(p4p.__all__), script.name
