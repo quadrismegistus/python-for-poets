@@ -4,9 +4,6 @@ import numpy as np
 import pandas as pd
 import plotnine as p9
 from scipy.stats import false_discovery_control, ttest_ind
-from sklearn.decomposition import NMF, LatentDirichletAllocation
-from sklearn.decomposition._nmf import _initialize_nmf
-from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 
 from ._plot import COLORS, MIN_POINTS_FOR_TREND
 from ._text import check_groups_exist, get_stopwords, tokenize
@@ -59,6 +56,11 @@ def topic_model(
     """
     if method not in ("lda", "nmf"):
         raise ValueError(f'method must be "lda" or "nmf", not {method!r}')
+
+    # Imported here, not at the top: scikit-learn is big, and only topics need it.
+    from sklearn.decomposition import LatentDirichletAllocation
+    from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
+
     if isinstance(stopwords, str):
         stopwords = get_stopwords(stopwords)
     stopwords = frozenset(stopwords or ()) | {w.lower() for w in extra_stopwords}
@@ -104,6 +106,9 @@ def _fit_nmf(X, n_topics, seed):
     1.9, scikit-learn doesn't do so itself, and can stop with "ndarray is not
     C-contiguous" when there are fewer texts than different words.
     """
+    from sklearn.decomposition import NMF
+    from sklearn.decomposition._nmf import _initialize_nmf
+
     W, H = _initialize_nmf(X, n_topics, init="nndsvda", random_state=seed)
     model = NMF(n_components=n_topics, init="custom", random_state=seed, max_iter=300)
     doc_topics = model.fit_transform(X, W=np.ascontiguousarray(W), H=np.ascontiguousarray(H))

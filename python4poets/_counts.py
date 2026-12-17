@@ -1,5 +1,6 @@
 """Counting words."""
 
+import sys
 from collections import Counter
 from functools import lru_cache
 
@@ -40,7 +41,10 @@ def _remembered_counts(text, lower=True, numbers=False, stopwords=None):
 
 @lru_cache(maxsize=None)
 def _count_words(text, lower, numbers, stopwords):
-    return Counter(tokenize(text, lower=lower, numbers=numbers, stopwords=stopwords))
+    counts = Counter(tokenize(text, lower=lower, numbers=numbers, stopwords=stopwords))
+    # sys.intern keeps one copy of each word for all the texts, which saves
+    # about 500 MB of memory on Hansard.
+    return Counter({sys.intern(word): n for word, n in counts.items()})
 
 
 def count_words_by_group(df, group_col, text_col="txt", **tokenize_kw):

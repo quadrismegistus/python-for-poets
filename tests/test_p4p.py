@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import unicodedata
 from collections import Counter
 
@@ -662,3 +664,16 @@ def test_course_scripts_use_real_functions():
         code = script.read_text(encoding="utf-8")
         compile(code, script.name, "exec")
         assert set(re.findall(r"p4p\.(\w+)\(", code)) <= set(p4p.__all__), script.name
+
+
+def test_scikit_learn_is_only_imported_for_topics():
+    # It takes about 95 MB and a second to load, which matters on a small laptop.
+    code = "import sys, python4poets; print('sklearn' in sys.modules)"
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
+    assert result.stdout.strip() == "False"
+
+
+def test_word_counts_share_one_copy_of_each_word():
+    first, second = p4p.count_words("a zyzzyva flew"), p4p.count_words("the zyzzyva slept")
+    [a], [b] = [[w for w in counts if w == "zyzzyva"] for counts in (first, second)]
+    assert a is b
