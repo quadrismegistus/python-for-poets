@@ -18,7 +18,6 @@ uploaded.
 
 import argparse
 import os
-import shutil
 import zipfile
 
 import python4poets as p4p
@@ -68,10 +67,14 @@ def write_zip(path, files):
         os.remove(path)
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, source in sorted(files.items()):
-            if isinstance(source, bytes):
-                zf.writestr(name, source)
-            else:
-                zf.write(source, name)
+            if not isinstance(source, bytes):
+                with open(source, "rb") as f:
+                    source = f.read()
+            # A fixed date, so that the same files always make the same zip.
+            info = zipfile.ZipInfo(name, date_time=(2026, 12, 17, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, source)
     print(f"{path}: {len(files)} files, {os.path.getsize(path) / 1e6:.0f} MB")
 
 
@@ -117,14 +120,16 @@ def main():
     files[f"{TOP}/README.txt"] = text_file(readme)
     write_zip(os.path.join(OUT, "python-for-poets.zip"), files)
 
-    # --- the novels ---
-    folder = os.path.join(OUT, "novel450")
-    shutil.rmtree(folder, ignore_errors=True)
+    # --- the novels (they rarely change: delete the zip to build it again) ---
+    novels_zip = os.path.join(OUT, "python-for-poets-novels.zip")
+    if os.path.exists(novels_zip):
+        print(f"{novels_zip}: kept as it is")
+        return
     with zipfile.ZipFile(os.path.join(NOVELS, "txtlab_txt.zip")) as zf:
         files = {f"novel450/{name}": zf.read(name) for name in zf.namelist()}
     files["novel450/metadata.csv"] = os.path.join(NOVELS, "metadata.csv")
     files["novel450/README.txt"] = text_file(NOVELS_README)
-    write_zip(os.path.join(OUT, "python-for-poets-novels.zip"), files)
+    write_zip(novels_zip, files)
 
 
 def first_question(script):
