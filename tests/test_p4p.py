@@ -269,6 +269,12 @@ def test_corpora_handed_out_unzipped_need_no_internet(tmp_path, monkeypatch, loa
     assert getattr(p4p, loader)(folder=tmp_path)["txt"].tolist() == ["Fellow citizens."]
 
 
+def test_load_corpus_drops_byte_order_mark(tmp_path):
+    (tmp_path / "a.txt").write_text("Candide", encoding="utf-8-sig")  # as Windows Notepad can save it
+    (tmp_path / "metadata.csv").write_text("id\na\n")
+    assert p4p.load_corpus(tmp_path / "metadata.csv", tmp_path)["txt"].tolist() == ["Candide"]
+
+
 def test_corpus_with_no_unzipped_texts_is_downloaded(tmp_path, monkeypatch):
     class Asked(Exception):
         pass

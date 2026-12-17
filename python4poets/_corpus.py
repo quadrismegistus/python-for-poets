@@ -133,7 +133,7 @@ def load_corpus(metadata_csv, txt_folder, id_col="id", text_col="txt"):
             missing.append(doc_id)
             texts.append("")
             continue
-        with open(path, encoding="utf-8", errors="replace") as f:
+        with open(path, encoding="utf-8-sig", errors="replace") as f:  # -sig: drop the invisible mark Notepad may put first
             texts.append(f.read())
     if missing:
         warnings.warn(

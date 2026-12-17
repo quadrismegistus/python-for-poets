@@ -707,6 +707,7 @@ The course notebooks are in [`notebooks/`](notebooks/). Click a workbook to open
 | `python4poets/` | the package (one module per area: `_corpus`, `_gutenberg`, `_text`, `_counts`, `_distinctive`, `_kwic`, `_plot`, `_topics`, `_vectors`) |
 | `notebooks/` | the course workbooks |
 | `scripts/prepare_hansard.py` | builds the Hansard sample (and the full filtered corpus) from Odell's dataset and the Members API |
+| `scripts/prepare_novel450.py` | rebuilds the zip of txtLAB novels from the original on figshare, with all 450 texts |
 | `scripts/train_word2vec.py` | trains the word2vec models on the full corpus (needs `gensim`, Python ≤ 3.13) |
 | `setup/AGENTS.md` | the rules file the AI-assistant setup prompt downloads into students' folders |
 | `python4poets/stopwords/` | NLTK's stopword lists (see its README.txt for sources), bundled so nothing is downloaded |
