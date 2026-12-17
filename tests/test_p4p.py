@@ -287,6 +287,15 @@ def test_topic_model_separates_obvious_topics(two_topic_corpus, method):
     assert model.top_texts(farm_topic, n=3)["group"].eq("farm").all()
 
 
+def test_topic_model_with_fewer_texts_than_words():
+    # scikit-learn before 1.9 stops with "ndarray is not C-contiguous" here
+    rng = np.random.default_rng(0)
+    words = ["".join(w) for w in rng.choice(list("bcdfglmnprst"), size=(60, 6))]
+    df = pd.DataFrame({"txt": [" ".join(rng.choice(words, 40)) for _ in range(12)]})
+    model = p4p.topic_model(df, n_topics=3, min_texts=1, max_share=1.0)
+    assert model.topic_words.shape[0] == 3 and model.topic_words.shape[1] > len(df)
+
+
 def test_topic_model_tables_and_plots(two_topic_corpus):
     model = p4p.topic_model(two_topic_corpus, n_topics=2, method="nmf", min_texts=2, max_share=1.0)
     assert model.text_topics(0, n=2)["share"].sum() == pytest.approx(1)

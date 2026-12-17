@@ -5,6 +5,7 @@ import pandas as pd
 import plotnine as p9
 from scipy.stats import false_discovery_control, ttest_ind
 from sklearn.decomposition import NMF, LatentDirichletAllocation
+from sklearn.decomposition._nmf import _initialize_nmf
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 
 from ._plot import COLORS, MIN_POINTS_FOR_TREND
@@ -84,8 +85,7 @@ def topic_model(
         model.fit(X[np.random.default_rng(seed).permutation(X.shape[0])])
         doc_topics = model.transform(X)
     else:
-        model = NMF(n_components=n_topics, init="nndsvda", random_state=seed, max_iter=300)
-        doc_topics = model.fit_transform(TfidfTransformer().fit_transform(X))
+        doc_topics, model = _fit_nmf(TfidfTransformer().fit_transform(X), n_topics, seed)
 
     # Make each text's topic weights add up to 1 (shares), and each topic's word weights too.
     row_sums = doc_topics.sum(axis=1, keepdims=True)
@@ -93,6 +93,21 @@ def topic_model(
     topic_words = model.components_ / model.components_.sum(axis=1, keepdims=True)
 
     return TopicModel(df, doc_topics, topic_words, vocab, method, n_words, X.sum(axis=1).A1 > 0)
+
+
+def _fit_nmf(X, n_topics, seed):
+    """
+    Fit NMF, and return the topic weights of each text and the fitted model.
+
+    This is NMF(init="nndsvda"), with its starting point worked out first so
+    that we can put it in the memory layout scikit-learn needs. Before version
+    1.9, scikit-learn doesn't do so itself, and can stop with "ndarray is not
+    C-contiguous" when there are fewer texts than different words.
+    """
+    W, H = _initialize_nmf(X, n_topics, init="nndsvda", random_state=seed)
+    model = NMF(n_components=n_topics, init="custom", random_state=seed, max_iter=300)
+    doc_topics = model.fit_transform(X, W=np.ascontiguousarray(W), H=np.ascontiguousarray(H))
+    return doc_topics, model
 
 
 class TopicModel:
