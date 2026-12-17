@@ -1,5 +1,6 @@
 """Splitting text into words."""
 
+import difflib
 import glob
 import os
 import re
@@ -29,6 +30,26 @@ def warn_if_no_texts(df):
             'spelling of the value against the column, e.g. df["president"].unique()',
             stacklevel=3,
         )
+
+
+def check_groups_exist(column, *groups):
+    # Stop if a group isn't in the column, and say which names are: "Truman"
+    # isn't there, but "Harry S. Truman" is.
+    names = list(column.dropna().unique())
+    for group in groups:
+        if group in names:
+            continue
+        similar = [n for n in names if str(group).lower() in str(n).lower()]
+        last_word = str(group).lower().split()[-1:]
+        similar = similar or [n for n in names if str(n).lower().split()[-1:] == last_word]
+        similar = similar or difflib.get_close_matches(str(group), [str(n) for n in names])
+        if similar:
+            hint = "Did you mean " + " or ".join(repr(n) for n in similar[:5]) + "?"
+        elif len(names) <= 10:
+            hint = "It has: " + ", ".join(repr(n) for n in names) + "."
+        else:
+            hint = f"To see what it has: df[{column.name!r}].unique()"
+        raise ValueError(f"No rows where {column.name!r} is {group!r}. {hint}")
 
 
 def tokenize(text, lower=True, numbers=False, stopwords=None):

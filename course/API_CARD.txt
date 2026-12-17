@@ -26,7 +26,7 @@ fig = p4p.plot_word_over_time(df, "war", color="party_main")
 fig.save("war.png")
 
 # COUNT one text: count_words(text, stopwords=None)
-counts = p4p.count_words(df.loc[100, "txt"], stopwords="english")
+counts = p4p.count_words(df[df["speaker"] == "Tony Blair"]["txt"].iloc[0], stopwords="english")
 print(counts.most_common(10))
 
 Filter with pandas first: df[df["year"] > 1990]

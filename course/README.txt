@@ -24,6 +24,6 @@ THE NOVELS (OPTIONAL)
 
 WHERE THE DATA COMES FROM
 
-You may copy and share this data, if you keep these credits with it.
+You may copy and share this data, if you keep these credits with it. (Parliament's licence does not cover personal data about MPs.)
 
 @CREDITS@

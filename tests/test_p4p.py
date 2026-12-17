@@ -289,6 +289,18 @@ def test_corpus_with_no_unzipped_texts_is_downloaded(tmp_path, monkeypatch):
         p4p.load_sotu(folder=tmp_path)
 
 
+@pytest.mark.parametrize("wrong, hint", [
+    ("Truman", "Did you mean 'Harry S. Truman'?"),
+    ("Franklin D. Roosevelt", "Did you mean 'Franklin Roosevelt' or 'Theodore Roosevelt'?"),
+    ("Nobody", "It has: 'Harry S. Truman', 'Franklin Roosevelt', 'Theodore Roosevelt'."),
+])
+def test_wrong_group_name_suggests_the_right_one(wrong, hint):
+    df = pd.DataFrame({"president": ["Harry S. Truman", "Franklin Roosevelt", "Theodore Roosevelt"], "txt": ["a b", "a c", "a d"]})
+    with pytest.raises(ValueError) as error:
+        p4p.distinctive_words_by_group(df, "president", "Theodore Roosevelt", wrong)
+    assert str(error.value).endswith(hint)
+
+
 def test_empty_table_gives_a_warning(corpus):
     nobody = corpus[corpus["party"] == "Whig"]
     for search in (
@@ -613,9 +625,9 @@ def test_api_card_matches_the_package(path):
 @pytest.mark.parametrize("path", ["setup/API_CARD.txt", "course/API_CARD.txt"])
 def test_api_card_examples_run(tmp_path, monkeypatch, path):
     speeches = pd.DataFrame([
-        {"id": f"s{i}", "author": "A", "title": "T", "year": 1900 + i, "president": "A A",
+        {"id": f"s{i}", "author": "A", "title": "T", "year": 1850 + i, "president": "A A",
          "party": ["Democrat", "Republican"][i % 2],
-         "speaker": "A A", "party_main": ["Conservative", "Labour"][i % 2],
+         "speaker": "Tony Blair", "party_main": ["Conservative", "Labour"][i % 2],
          "txt": ["Liberty and health for families.", "Liberty, war and taxes."][i % 2]}
         for i in range(120)
     ])

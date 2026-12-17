@@ -7,6 +7,7 @@ from scipy.stats import chi2 as chi2_distribution
 from scipy.stats import chi2_contingency, false_discovery_control
 
 from ._counts import _count_texts_by_group, count_words_by_group
+from ._text import check_groups_exist
 
 
 def distinctive_words(
@@ -138,11 +139,9 @@ def distinctive_words_by_group(
         >>> p4p.distinctive_words_by_group(df, "gender", "female", "male", stopwords="english")
         >>> p4p.distinctive_words_by_group(df, "party_main", "Conservative", "Labour", min_texts=20)
     """
+    check_groups_exist(df[group_col], a, b)
     subset = df[df[group_col].isin([a, b])]
     counts = count_words_by_group(subset, group_col, text_col=text_col, **tokenize_kw)
-    for group in (a, b):
-        if group not in counts:
-            raise ValueError(f"No rows where {group_col!r} is {group!r}")
     texts = _count_texts_by_group(subset, group_col, text_col=text_col, **tokenize_kw)
     return distinctive_words(
         counts[a], counts[b], names=(a, b), min_count=min_count, alpha=alpha, sort=sort,

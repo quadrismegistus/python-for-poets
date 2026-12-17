@@ -9,7 +9,7 @@ from sklearn.decomposition._nmf import _initialize_nmf
 from sklearn.feature_extraction.text import CountVectorizer, TfidfTransformer
 
 from ._plot import COLORS, MIN_POINTS_FOR_TREND
-from ._text import get_stopwords, tokenize
+from ._text import check_groups_exist, get_stopwords, tokenize
 
 
 def topic_model(
@@ -252,11 +252,9 @@ class TopicModel:
             >>> model.distinctive_topics("gender", "female", "male", rows=model.texts["year"] >= 2010)
         """
         texts = self.texts if rows is None else self.texts[rows]
+        check_groups_exist(texts[group_col], a, b)
         shares_a = texts.loc[texts[group_col] == a, self.columns]
         shares_b = texts.loc[texts[group_col] == b, self.columns]
-        for group, shares in ((a, shares_a), (b, shares_b)):
-            if shares.empty:
-                raise ValueError(f"No rows where {group_col!r} is {group!r}")
         mean_a, mean_b = shares_a.mean().to_numpy(), shares_b.mean().to_numpy()
         p = ttest_ind(shares_a.to_numpy(), shares_b.to_numpy(), equal_var=False, axis=0).pvalue
 
